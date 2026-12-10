@@ -1,0 +1,6 @@
+secrets.h
+secrets.hpp
+*.pem
+.pio/
+build/
+test-portal

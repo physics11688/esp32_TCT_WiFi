@@ -1,0 +1,32 @@
+name: Arduino ESP32 CI
+on:
+  push:
+    branches: [v2-rewrite, main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test portal parser
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined -Isrc tests/test_portal.cpp -o test-portal
+          ./test-portal
+  compile:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [esp32, esp32s2, esp32s3, esp32c3, esp32c6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+      - run: arduino-cli core install esp32:esp32@3.3.12 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+      - name: Compile basic example
+        run: arduino-cli compile --fqbn esp32:esp32:${{ matrix.board }} --library "$PWD" examples/Basic
+      - name: Compile phone setup example
+        run: arduino-cli compile --fqbn esp32:esp32:${{ matrix.board }} --library "$PWD" examples/PhoneSetup
